@@ -34,7 +34,7 @@ from .conftest import (
 )
 
 BIN_DIR_L = BIN_DIR.lower()
-SP = "Lib\\site-packages" if on_win else "lib/python3.11/site-packages"
+SP = "Lib\\site-packages" if on_win else "lib/python3.10/site-packages"
 SP_L = SP.lower().replace("\\", "/")
 
 

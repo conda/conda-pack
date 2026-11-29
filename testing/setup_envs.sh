@@ -107,7 +107,7 @@ else
     if [ -f "$env/python.exe" ]; then
         rm "$env/lib/site-packages/toolz/"*.py
     else
-        rm "$env/lib/python3.11/site-packages/toolz/"*.py
+        rm "$env/lib/python3.10/site-packages/toolz/"*.py
     fi
 fi
 

@@ -4,8 +4,9 @@ channels:
     - ctools
     - conda-forge
 
+# NB: python is pinned to 3.10 because the conda_pack_test_lib* packages on the ctools channel are only built up to Python 3.10.
 dependencies:
-    - python=3.11
+    - python=3.10
     - conda_pack_test_lib1
     - conda_pack_test_lib2
     - toolz
