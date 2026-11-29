@@ -41,7 +41,7 @@ Create an environment:
 
 .. code-block:: bash
 
-    $ conda create -y -n example python=3.9 numpy pandas scikit-learn
+    $ conda create -y -n example python=3.11 numpy pandas scikit-learn
 
 Pack the environment into SquashFS:
 

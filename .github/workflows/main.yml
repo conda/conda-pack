@@ -63,7 +63,7 @@ jobs:
     - uses: conda-incubator/setup-miniconda@v4.1.0
       with:
         auto-update-conda: true
-        python-version: '3.9'
+        python-version: '3.12'
     - id: conda-root
       name: Set CONDA_ROOT
       run: |
@@ -104,7 +104,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-14,ubuntu-latest,windows-latest]
-        pyver: ["3.9","3.10","3.11","3.12","3.13"]
+        pyver: ["3.11","3.12","3.13"]
         include:
           # include the appropriate dependencies for testing SquashFS on each OS
           - os: macos-14

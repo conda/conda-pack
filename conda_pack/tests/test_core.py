@@ -34,7 +34,7 @@ from .conftest import (
 )
 
 BIN_DIR_L = BIN_DIR.lower()
-SP = "Lib\\site-packages" if on_win else "lib/python3.9/site-packages"
+SP = "Lib\\site-packages" if on_win else "lib/python3.11/site-packages"
 SP_L = SP.lower().replace("\\", "/")
 
 
@@ -793,7 +793,7 @@ def test_windows_extended_length_path_normalization():
                 # Create file with test placeholder
                 test_file = File(
                     source=f"C:\\source\\file{i}.py",
-                    target=f"lib/python3.9/file{i}.py",
+                    target=f"lib/python3.11/file{i}.py",
                     is_conda=True,
                     file_mode="text",
                     prefix_placeholder=input_placeholder
@@ -826,7 +826,7 @@ def test_windows_extended_length_path_normalization_none_placeholder():
     # File with None placeholder should not crash
     test_file = File(
         source=r"C:\source\file.py",
-        target="lib/python3.9/file.py",
+        target="lib/python3.11/file.py",
         is_conda=True,
         file_mode="text",
         prefix_placeholder=None

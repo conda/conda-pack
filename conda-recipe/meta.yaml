@@ -17,13 +17,13 @@ build:
 
 requirements:
   host:
-    - python >=3.9
+    - python >=3.11
     - pip
     - setuptools >=61.0
     - wheel
     - setuptools-scm >=6.2
   run:
-    - python >=3.9
+    - python >=3.11
     - setuptools
   run_constrained:
     - zstandard >=0.23.0
