@@ -17,6 +17,7 @@ from conda_pack.core import (
     BIN_DIR,
     File,
     Packer,
+    find_site_packages,
     name_to_prefix,
 )
 
@@ -69,6 +70,29 @@ def test_name_to_prefix():
 
     with pytest.raises(CondaPackException):
         name_to_prefix("this_is_probably_not_a_real_env_name")
+
+
+@pytest.mark.parametrize(
+    "windows,version,site_packages,expected",
+    [
+        (True, "3.15.2", "lib/python/site-packages", "lib/python/site-packages"),
+        (False, "3.14.2", "lib/python3.14t/site-packages", "lib/python3.14t/site-packages"),
+        (True, "3.9.23", None, "Lib/site-packages"),
+        (False, "3.9.23", None, "lib/python3.9/site-packages"),
+        (True, "3.9.23", "", "Lib/site-packages"),
+        (False, "3.9.23", "", "lib/python3.9/site-packages"),
+    ],
+)
+def test_find_site_packages(tmp_path, monkeypatch, windows, version, site_packages, expected):
+    monkeypatch.setattr("conda_pack.core.on_win", windows)
+    metadata = {"name": "python", "version": version}
+    if site_packages is not None:
+        metadata["python_site_packages_path"] = site_packages
+    conda_meta = tmp_path / "conda-meta"
+    conda_meta.mkdir()
+    (conda_meta / "python-test.json").write_text(json.dumps(metadata))
+
+    assert find_site_packages(str(tmp_path)) == expected
 
 
 def test_from_prefix():
