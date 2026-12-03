@@ -24,8 +24,6 @@ jobs:
     defaults:
       run:
         shell: bash -el {0}
-    env:
-      CONDA_BLD_PATH: ${{ github.workspace }}/../conda-bld
     runs-on: ubuntu-latest
     steps:
     - name: Retrieve the source code
@@ -36,6 +34,8 @@ jobs:
       with:
         auto-update-conda: true
         python-version: '3.11'
+    - name: Set the build directory
+      run: echo "CONDA_BLD_PATH=$RUNNER_TEMP/conda-bld" >> "$GITHUB_ENV"
     - name: Install build dependencies
       run: |
         conda config --append channels conda-forge
