@@ -34,7 +34,7 @@ mkdir -p "$FIRST_CONDA_PKG_DIR"
 
 # Create the root conda environment only if it doesn't already exist.
 if [ ! -d "$croot/conda-meta" ]; then
-    "${CONDA_EXE:-conda}" create -y -p "$croot" conda python=3.9
+    "${CONDA_EXE:-conda}" create -y -p "$croot" conda python=3.11
 fi
 
 source "$croot/etc/profile.d/conda.sh"
