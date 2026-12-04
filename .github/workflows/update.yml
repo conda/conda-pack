@@ -33,11 +33,11 @@ jobs:
           git config --global user.name 'Conda Bot'
           git config --global user.email '18747875+conda-bot@users.noreply.github.com'
 
-      - uses: conda/actions/combine-durations@8153f7f73472ac36d654d5111be19abaecc48cc6 # v26.10.0
+      - uses: conda/actions/combine-durations@08d912c833fae64489ad7a438b3c7b68e177a643 # v26.11.0
         id: durations
         continue-on-error: true
 
-      - uses: conda/actions/template-files@8153f7f73472ac36d654d5111be19abaecc48cc6 # v26.10.0
+      - uses: conda/actions/template-files@08d912c833fae64489ad7a438b3c7b68e177a643 # v26.11.0
         id: templates
         continue-on-error: true
 
@@ -78,7 +78,7 @@ jobs:
           TEMPLATES_SUMMARY: ${{ steps.templates.outputs.summary }}
           GITHUB_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
 
-      - uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1  # zizmor: ignore[superfluous-actions] Handles fork push and PR creation.
+      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.1  # zizmor: ignore[superfluous-actions] Handles fork push and PR creation.
         with:
           push-to-fork: ${{ env.FORK }}
           token: ${{ secrets.SYNC_TOKEN }}  # zizmor: ignore[secrets-outside-env] Cross-repo sync token; environment policy unchanged.
