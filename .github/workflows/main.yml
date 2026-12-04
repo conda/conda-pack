@@ -21,32 +21,39 @@ concurrency:
 
 jobs:
   package:
+    defaults:
+      run:
+        shell: bash -el {0}
     runs-on: ubuntu-latest
     steps:
     - name: Retrieve the source code
       uses: actions/checkout@v7.0.1
       with:
         fetch-depth: 0
+    - uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
+      with:
+        auto-update-conda: true
+        python-version: '3.11'
+    - name: Set the build directory
+      run: echo "CONDA_BLD_PATH=$RUNNER_TEMP/conda-bld" >> "$GITHUB_ENV"
     - name: Install build dependencies
       run: |
-        source $CONDA/bin/activate
         conda config --append channels conda-forge
         conda install -y conda-build conda-verify sphinx numpydoc sphinxcontrib-autoprogram make
         python -m pip install -e .
     - name: Build the documentation as a test
       run: |
-        source $CONDA/bin/activate
         cd docs
         make html
     - name: Build the package
-      run: conda build conda-recipe --no-test
+      run: conda-build conda-recipe --no-test
     - name: Reduce the size of the build artifact
-      run: rm -rf /usr/share/miniconda/conda-bld/{git_cache,work,conda-pack*,*/.cache}
+      run: rm -rf "$CONDA_BLD_PATH"/{git_cache,work,conda-pack*,*/.cache}
     - name: Upload the build artifact
       uses: actions/upload-artifact@v7
       with:
         name: package-${{ github.sha }}
-        path: /usr/share/miniconda/conda-bld
+        path: ${{ env.CONDA_BLD_PATH }}
         retention-days: 5
   testbed:
     defaults:
@@ -56,14 +63,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest,macos-14,windows-latest]
+        os: [ubuntu-latest,macos-15,windows-latest]
     steps:
     - name: Retrieve the source code
       uses: actions/checkout@v7.0.1
     - uses: conda-incubator/setup-miniconda@v4.1.0
       with:
         auto-update-conda: true
-        python-version: '3.9'
+        python-version: '3.11'
     - id: conda-root
       name: Set CONDA_ROOT
       run: |
@@ -103,11 +110,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14,ubuntu-latest,windows-latest]
+        os: [macos-15,ubuntu-latest,windows-latest]
         pyver: ["3.9","3.10","3.11","3.12","3.13"]
         include:
           # include the appropriate dependencies for testing SquashFS on each OS
-          - os: macos-14
+          - os: macos-15
             conda_deps: "conda-forge::squashfs-tools conda-forge::fish"
           - os: ubuntu-latest
             conda_deps: "conda-forge::squashfs-tools conda-forge::squashfuse conda-forge::fish"
@@ -151,6 +158,9 @@ jobs:
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
   upload:
+    defaults:
+      run:
+        shell: bash -el {0}
     needs: tests
     runs-on: ubuntu-latest
     if: github.event_name == 'push'
@@ -159,6 +169,10 @@ jobs:
       uses: actions/checkout@v7.0.1
       with:
         fetch-depth: 0
+    - uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
+      with:
+        auto-update-conda: true
+        python-version: '3.11'
     - name: Download the build artifacts
       uses: actions/download-artifact@v8
       with:
@@ -166,7 +180,6 @@ jobs:
         path: conda-bld
     - name: Install deployment dependencies and build the docs
       run: |
-        source $CONDA/bin/activate
         conda config --append channels conda-forge
         conda install -y sphinx numpydoc sphinxcontrib-autoprogram make anaconda-client
         python -m pip install -e .
@@ -183,7 +196,6 @@ jobs:
         ANACONDA_TOKEN: ${{ secrets.ANACONDA_TOKEN }}
         GITHUB_REF: ${{ github.ref }}
       run: |
-        source $CONDA/bin/activate
         [[ "$GITHUB_REF" =~ ^refs/tags/ ]] || export LABEL="--label dev"
         anaconda --verbose --token $ANACONDA_TOKEN upload --user ctools $LABEL conda-bld/*/*.conda --force
 
