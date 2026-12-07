@@ -653,6 +653,10 @@ def find_site_packages(prefix):
         return None
 
     # Only a single version of python installed in this environment
+    site_packages = pythons[0].get("python_site_packages_path")
+    if site_packages:
+        return site_packages
+
     if on_win:
         return 'Lib/site-packages'
 
