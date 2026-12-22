@@ -106,29 +106,49 @@ def replace_prefix(data, mode, placeholder, new_prefix):
     return data2
 
 
+_WIN_EXTENDED_PREFIX_PATTERN = (
+    b'(?:' + re.escape(b'\\\\?\\') + b'|' + re.escape(b'//?/') + b')?'
+)
+
+
+def _windows_prefix_pattern(placeholder_bytes, ignore_case=False):
+    parts = re.split(br'[\\/]', placeholder_bytes)
+    escaped = [re.escape(part) for part in parts]
+    if (
+        len(parts[0]) == 2
+        and parts[0][1:2] == b':'
+        and (b'A'[0] <= parts[0][0] <= b'Z'[0] or b'a'[0] <= parts[0][0] <= b'z'[0])
+    ):
+        drive = chr(parts[0][0])
+        escaped[0] = f'[{drive.lower()}{drive.upper()}]:'.encode('ascii')
+    sep_agnostic = br'[\\/]'.join(escaped)
+    flags = re.IGNORECASE if ignore_case else 0
+    return re.compile(_WIN_EXTENDED_PREFIX_PATTERN + sep_agnostic, flags)
+
+
 def text_replace(data, placeholder, new_prefix):
     placeholder_bytes = placeholder.encode('utf-8')
     new_prefix_bytes = new_prefix.encode('utf-8')
 
     if on_win:
-        # Replace extended-prefix + placeholder as a unit FIRST,
-        # so the prefix doesn't dangle after the standard replacement.
-        data = data.replace(b'\\\\?\\' + placeholder_bytes, new_prefix_bytes)
-        data = data.replace(b'//?/' + placeholder_bytes, new_prefix_bytes)
+        if not placeholder_bytes:
+            return data
+        # Match optional extended-length prefix and any separator style in one pass
+        # so the extended prefix never dangles and new_prefix is not re-scanned.
+        pattern = _windows_prefix_pattern(placeholder_bytes)
+        return pattern.sub(lambda _: new_prefix_bytes, data)
 
     # Standard replacement
-    data = data.replace(placeholder_bytes, new_prefix_bytes)
-
-    return data
+    return data.replace(placeholder_bytes, new_prefix_bytes)
 
 
 if on_win:
     def binary_replace(data, placeholder, new_prefix):
+        if not placeholder:
+            return data
         new_prefix = new_prefix.lower()
-        if placeholder in data:
+        if _windows_prefix_pattern(placeholder, ignore_case=True).search(data):
             return replace_pyzzer_entry_point_shebang(data, placeholder, new_prefix)
-        elif placeholder.lower() in data:
-            return replace_pyzzer_entry_point_shebang(data, placeholder.lower(), new_prefix)
         return data
 
 else:
@@ -191,6 +211,12 @@ def replace_pyzzer_entry_point_shebang(all_data, placeholder, new_prefix):
                 placeholder = placeholder.encode('utf-8')
             if hasattr(new_prefix, 'encode'):
                 new_prefix = new_prefix.encode('utf-8')
-            shebang = shebang.replace(placeholder, new_prefix)
+            if on_win:
+                if placeholder:
+                    shebang = _windows_prefix_pattern(
+                        placeholder, ignore_case=True
+                    ).sub(lambda _: new_prefix, shebang)
+            else:
+                shebang = shebang.replace(placeholder, new_prefix)
             all_data = b"".join([launcher, shebang, data])
     return all_data
