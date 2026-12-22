@@ -106,22 +106,20 @@ def replace_prefix(data, mode, placeholder, new_prefix):
     return data2
 
 
-_WIN_EXTENDED_PREFIX_PATTERN = (
-    b'(?:' + re.escape(b'\\\\?\\') + b'|' + re.escape(b'//?/') + b')?'
-)
+_WIN_EXTENDED_PREFIX_PATTERN = b"(?:" + re.escape(b"\\\\?\\") + b"|" + re.escape(b"//?/") + b")?"
 
 
 def _windows_prefix_pattern(placeholder_bytes, ignore_case=False):
-    parts = re.split(br'[\\/]', placeholder_bytes)
+    parts = re.split(rb"[\\/]", placeholder_bytes)
     escaped = [re.escape(part) for part in parts]
     if (
         len(parts[0]) == 2
-        and parts[0][1:2] == b':'
-        and (b'A'[0] <= parts[0][0] <= b'Z'[0] or b'a'[0] <= parts[0][0] <= b'z'[0])
+        and parts[0][1:2] == b":"
+        and (b"A"[0] <= parts[0][0] <= b"Z"[0] or b"a"[0] <= parts[0][0] <= b"z"[0])
     ):
         drive = chr(parts[0][0])
-        escaped[0] = f'[{drive.lower()}{drive.upper()}]:'.encode('ascii')
-    sep_agnostic = br'[\\/]'.join(escaped)
+        escaped[0] = f"[{drive.lower()}{drive.upper()}]:".encode("ascii")
+    sep_agnostic = rb"[\\/]".join(escaped)
     flags = re.IGNORECASE if ignore_case else 0
     return re.compile(_WIN_EXTENDED_PREFIX_PATTERN + sep_agnostic, flags)
 
@@ -213,9 +211,9 @@ def replace_pyzzer_entry_point_shebang(all_data, placeholder, new_prefix):
                 new_prefix = new_prefix.encode('utf-8')
             if on_win:
                 if placeholder:
-                    shebang = _windows_prefix_pattern(
-                        placeholder, ignore_case=True
-                    ).sub(lambda _: new_prefix, shebang)
+                    shebang = _windows_prefix_pattern(placeholder, ignore_case=True).sub(
+                        lambda _: new_prefix, shebang
+                    )
             else:
                 shebang = shebang.replace(placeholder, new_prefix)
             all_data = b"".join([launcher, shebang, data])

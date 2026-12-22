@@ -417,5 +417,5 @@ class TestBinaryReplace:
         payload = zip_buf.getvalue()
 
         exe_data = launcher + shebang_prefix + payload
-        result = binary_replace(exe_data, br"C:\envs\py313", br"C:\dest\py313")
+        result = binary_replace(exe_data, rb"C:\envs\py313", rb"C:\dest\py313")
         assert result == launcher + b"#!c:\\dest\\py313\\python.exe\r\n" + payload

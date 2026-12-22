@@ -1085,7 +1085,7 @@ def test_windows_pack_unpack_extended_shebang(tmp_path):
 
     src_fwd = str(env_dir).replace("\\", "/")
     script_path = scripts_dir / "tool-script.py"
-    script_path.write_bytes(f"#!//?/{src_fwd}\\python.exe\r\nimport sys\r\n".encode("utf-8"))
+    script_path.write_bytes(f"#!//?/{src_fwd}\\python.exe\r\nimport sys\r\n".encode())
 
     archive_path = tmp_path / "env.tar"
     CondaEnv.from_prefix(str(env_dir)).pack(str(archive_path))
