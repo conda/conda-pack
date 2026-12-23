@@ -1,0 +1,3 @@
+### Enhancements
+
+* Only list the files that contain the environment prefix in `conda-unpack`, so that it no longer opens every file not managed by conda.
