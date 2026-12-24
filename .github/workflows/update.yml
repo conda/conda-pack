@@ -38,11 +38,11 @@ jobs:
           git config --global user.name 'Conda Bot'
           git config --global user.email '18747875+conda-bot@users.noreply.github.com'
 
-      - uses: conda/actions/combine-durations@a1d166f400edfdab4760d354644be1d36bf74f43 # v26.12.2
+      - uses: conda/actions/combine-durations@7b7522653ba4562a1b87a8613c9bcc902ccf27c6 # v26.12.4
         id: durations
         continue-on-error: true
 
-      - uses: conda/actions/template-files@a1d166f400edfdab4760d354644be1d36bf74f43 # v26.12.2
+      - uses: conda/actions/template-files@7b7522653ba4562a1b87a8613c9bcc902ccf27c6 # v26.12.4
         id: templates
         continue-on-error: true
 
