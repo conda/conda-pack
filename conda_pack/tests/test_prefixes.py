@@ -1,11 +1,13 @@
+import io
 import os
 import tempfile
+import zipfile
 from unittest.mock import patch
 
 import pytest
 
 from conda_pack.compat import on_win
-from conda_pack.prefixes import text_replace, update_prefix
+from conda_pack.prefixes import binary_replace, text_replace, update_prefix
 
 
 class TestTextReplace:
@@ -147,6 +149,73 @@ class TestTextReplace:
 
         # On non-Windows, extended-length patterns should be preserved
         assert result == test_data
+
+    @pytest.mark.skipif(not on_win, reason="Windows-specific test")
+    @pytest.mark.parametrize(
+        "placeholder,new_prefix,shebang_in,shebang_out",
+        [
+            (
+                r"C:\envs\py313",
+                "C:/envs/py313",
+                b"#!//?/C:/envs/py313\\python.exe\r\n",
+                b"#!C:/envs/py313\\python.exe\r\n",
+            ),
+            (
+                r"C:\envs\py313",
+                "C:/dest/py313",
+                b"#!//?/C:/envs/py313\\python.exe\r\n",
+                b"#!C:/dest/py313\\python.exe\r\n",
+            ),
+            (
+                r"C:\envs\py313",
+                "C:/dest/py313",
+                b"#!\\\\?\\C:/envs/py313\\python.exe\r\n",
+                b"#!C:/dest/py313\\python.exe\r\n",
+            ),
+            (
+                r"C:\envs\py313",
+                "C:/dest/py313",
+                b"#!//?/C:\\envs\\py313\\python.exe\r\n",
+                b"#!C:/dest/py313\\python.exe\r\n",
+            ),
+            (
+                r"C:\envs\py313",
+                "C:/dest/py313",
+                b"#!//?/c:/envs/py313\\python.exe\r\n",
+                b"#!C:/dest/py313\\python.exe\r\n",
+            ),
+            (
+                r"C:\envs\py313",
+                "C:/dest/py313",
+                b"#!C:/envs/py313\\python.exe\r\n",
+                b"#!C:/dest/py313\\python.exe\r\n",
+            ),
+            (
+                "C:/envs/py313",
+                "C:/dest/py313",
+                b"#!\\\\?\\C:\\envs\\py313\\python.exe\r\n",
+                b"#!C:/dest/py313\\python.exe\r\n",
+            ),
+            (
+                r"C:\envs\py313",
+                "//?/C:/envs/py313",
+                b"#!//?/C:/envs/py313\\python.exe\r\n",
+                b"#!//?/C:/envs/py313\\python.exe\r\n",
+            ),
+        ],
+    )
+    def test_windows_extended_prefix_separator_mismatch(
+        self, placeholder, new_prefix, shebang_in, shebang_out
+    ):
+        """Regression test for #502: extended prefixes and mixed separators in shebangs."""
+        data = shebang_in + b"import sys\r\n"
+        result = text_replace(data, placeholder, new_prefix)
+        assert result == shebang_out + b"import sys\r\n"
+
+    @pytest.mark.skipif(not on_win, reason="Windows-specific test")
+    def test_windows_empty_placeholder_noop(self):
+        data = b"#!//?/C:/envs/py313\\python.exe\r\n"
+        assert text_replace(data, "", "C:/dest/py313") == data
 
 
 class TestUpdatePrefix:
@@ -324,3 +393,29 @@ class TestUpdatePrefix:
 
         finally:
             os.unlink(temp_file_path)
+
+
+class TestBinaryReplace:
+    """Test binary_replace for distlib console launcher shebangs."""
+
+    @pytest.mark.skipif(not on_win, reason="Windows-specific test")
+    @pytest.mark.parametrize(
+        "shebang_prefix",
+        [
+            b"#!//?/C:/envs/py313\\python.exe\r\n",
+            b"#!\\\\?\\C:\\envs\\py313\\python.exe\r\n",
+            b"#!C:/envs/py313\\python.exe\r\n",
+            b"#!C:\\envs\\py313\\python.exe\r\n",
+        ],
+    )
+    def test_windows_pyzzer_shebang_extended_prefix(self, shebang_prefix):
+        """Distlib binary launchers also strip extended-length prefixes regardless of slashes."""
+        launcher = b"MZ" + b"\x00" * 32
+        zip_buf = io.BytesIO()
+        with zipfile.ZipFile(zip_buf, "w") as zf:
+            zf.writestr("__main__.py", "print('ok')\n")
+        payload = zip_buf.getvalue()
+
+        exe_data = launcher + shebang_prefix + payload
+        result = binary_replace(exe_data, rb"C:\envs\py313", rb"C:\dest\py313")
+        assert result == launcher + b"#!c:\\dest\\py313\\python.exe\r\n" + payload

@@ -1072,3 +1072,32 @@ def test_no_env_vars_scripts_without_state(tmpdir):
     assert "conda-meta/state" not in names
     assert not any("activate_env_vars" in n for n in names)
     assert not any("deactivate_env_vars" in n for n in names)
+
+
+@pytest.mark.skipif(not on_win, reason="Windows-specific test")
+def test_windows_pack_unpack_extended_shebang(tmp_path):
+    """End-to-end check that pack + conda-unpack strips //?/ in *-script.py shebangs."""
+    env_dir = tmp_path / "src" / "py313"
+    (env_dir / "conda-meta").mkdir(parents=True)
+    (env_dir / "conda-meta" / "history").write_text("", encoding="utf-8")
+    scripts_dir = env_dir / "Scripts"
+    scripts_dir.mkdir()
+
+    src_fwd = str(env_dir).replace("\\", "/")
+    script_path = scripts_dir / "tool-script.py"
+    script_path.write_bytes(f"#!//?/{src_fwd}\\python.exe\r\nimport sys\r\n".encode())
+
+    archive_path = tmp_path / "env.tar"
+    CondaEnv.from_prefix(str(env_dir)).pack(str(archive_path))
+
+    dest_dir = tmp_path / "dest" / "py313"
+    with tarfile.open(archive_path) as tf:
+        tf.extractall(dest_dir)
+
+    unpack_script = dest_dir / "Scripts" / "conda-unpack-script.py"
+    subprocess.check_call([sys.executable, str(unpack_script)])
+
+    unpacked_script = (dest_dir / "Scripts" / "tool-script.py").read_bytes()
+    expected_fwd = str(dest_dir).replace("\\", "/").encode("utf-8")
+    assert unpacked_script == b"#!" + expected_fwd + b"\\python.exe\r\nimport sys\r\n"
+    assert b"//?/" not in unpacked_script
