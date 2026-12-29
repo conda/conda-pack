@@ -1024,6 +1024,15 @@ def load_environment(prefix, on_missing_cache='warn', ignore_editable_packages=F
     return files
 
 
+def has_placeholder(data, file_mode, placeholder):
+    """Whether ``replace_prefix`` has something to replace in ``data``."""
+    placeholder = placeholder.encode('utf-8')
+    if placeholder in data:
+        return True
+    # On Windows the prefix is also replaced in binary files in lower case.
+    return on_win and file_mode == 'binary' and placeholder.lower() in data
+
+
 def rewrite_shebang(data, target, prefix):
     """Rewrite a shebang header to ``#!usr/bin/env program...``.
 
@@ -1315,7 +1324,7 @@ class Packer:
                     data, fixed = rewrite_shebang(data, file.target, placeholder)
                 else:
                     fixed = False
-                if not fixed:
+                if not fixed and has_placeholder(data, file_mode, placeholder):
                     self.prefixes.append((file.target, placeholder, file_mode))
 
         self.archive.add_bytes(file.source, data, file.target)

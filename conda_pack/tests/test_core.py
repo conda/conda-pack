@@ -783,6 +783,34 @@ def test_activate_powershell(tmpdir):
     assert "PATH2=C:\\base" in out
 
 
+def test_unpack_only_visits_files_with_the_prefix(tmp_path):
+    """Files whose contents are known not to hold the prefix need no fixing later."""
+    prefix = str(tmp_path / "env")
+    bin_dir = "Scripts" if on_win else "bin"
+    contents = {
+        "lib/with_prefix.cfg": f"home = {prefix}\n",
+        "lib/without_prefix.py": "print('hello')\n",
+        "lib/empty.py": "",
+        f"{bin_dir}/with_prefix": f"#!/bin/sh\nexec {prefix}/bin/tool\n",
+        f"{bin_dir}/without_prefix": "#!/bin/sh\necho hello\n",
+    }
+    archive = Mock()
+    packer = Packer(prefix=prefix, archive=archive)
+
+    for i, (target, content) in enumerate(contents.items()):
+        source = tmp_path / str(i)
+        source.write_text(content)
+        packer.add(File(str(source), target, is_conda=False, file_mode="unknown"))
+
+    assert packer.prefixes == [
+        ("lib/with_prefix.cfg", prefix, "text"),
+        (f"{bin_dir}/with_prefix", prefix, "text"),
+    ]
+    # All files still end up in the archive.
+    packed = [call.args[2] for call in archive.add_bytes.call_args_list]
+    assert packed == list(contents)
+
+
 @pytest.mark.skipif(not on_win, reason="Windows-specific test")
 def test_windows_extended_length_path_normalization():
     """Test that Windows extended-length paths are properly normalized in Packer.add()."""
